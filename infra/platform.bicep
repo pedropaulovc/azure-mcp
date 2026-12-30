@@ -3,11 +3,12 @@ extension microsoftGraphV1
 param location string
 param allowedUserObjectId string
 param githubSubject string
+param hostname string
 
 var name = 'azure-mcp'
 var contributorRoleId = 'b24988ac-6180-42a0-ab88-20f7382dd24c'
 // The path is required: Entra matches the OAuth `resource` parameter against the app's identifier URI.
-var mcpUrl = 'https://${name}.${environment.properties.defaultDomain}/mcp'
+var mcpUrl = 'https://${hostname}/mcp'
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-${name}'
@@ -113,3 +114,5 @@ output deployClientId string = deployIdentity.properties.clientId
 output entraClientId string = entraApp.appId
 output entraServicePrincipalId string = entraServicePrincipal.id
 output mcpUrl string = mcpUrl
+output cnameTarget string = '${name}.${environment.properties.defaultDomain}'
+output domainVerificationId string = environment.properties.customDomainConfiguration.customDomainVerificationId

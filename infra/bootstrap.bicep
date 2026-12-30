@@ -10,6 +10,9 @@ param allowedUserObjectId string
 @description('OIDC subject of the GitHub environment allowed to deploy.')
 param githubSubject string
 
+@description('Public hostname of the MCP server.')
+param hostname string
+
 var contributorRoleId = 'b24988ac-6180-42a0-ab88-20f7382dd24c'
 
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
@@ -23,6 +26,7 @@ module platform 'platform.bicep' = {
     location: location
     allowedUserObjectId: allowedUserObjectId
     githubSubject: githubSubject
+    hostname: hostname
   }
 }
 
@@ -40,3 +44,5 @@ output entraClientId string = platform.outputs.entraClientId
 output entraServicePrincipalId string = platform.outputs.entraServicePrincipalId
 output deployClientId string = platform.outputs.deployClientId
 output mcpUrl string = platform.outputs.mcpUrl
+output cnameTarget string = platform.outputs.cnameTarget
+output domainVerificationId string = platform.outputs.domainVerificationId

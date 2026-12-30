@@ -9,12 +9,19 @@ Runs Microsoft's [Azure MCP Server](https://github.com/microsoft/mcp/tree/main/s
 
 ## Setup
 
-You need `az`, `gh` and `jq`, plus subscription Owner and Entra Global Administrator rights. Fork this repo, enable Actions on it, then run in your clone:
+You need `az`, `gh` and `jq`, subscription Owner and Entra Global Administrator rights, and a domain whose DNS you can edit. Fork this repo, enable Actions on it, then run in your clone:
 
 ```shell
-./bootstrap.sh
+./bootstrap.sh mcp.example.com
+```
+
+Create the two DNS records it prints, then deploy:
+
+```shell
 gh workflow run deploy.yml
 ```
+
+On Cloudflare, set the CNAME to **DNS only**. Azure needs to see it to issue and renew the certificate.
 
 In claude.ai, open **Settings > Connectors > Add custom connector**, paste the URL that `bootstrap.sh` printed, and choose **Claude's OAuth client (CIMD)**. Entra's support for this sign-in method is in preview.
 
@@ -25,7 +32,7 @@ Anyone who can push to `main` can deploy code that runs with the server's identi
 
 ## Update
 
-Change the image tag in `infra/app.bicep` and push to `main`. Run `bootstrap.sh` again only if you change `bootstrap.bicep` or `platform.bicep`.
+Change the image tag in `infra/app.bicep` and push to `main`. Run `bootstrap.sh` again only if you change the hostname, `bootstrap.bicep` or `platform.bicep`.
 
 ## Revoke
 

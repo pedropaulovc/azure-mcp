@@ -44,16 +44,18 @@ jobs:
         env:
           RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           ENTRA_CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}
+          MCP_HOSTNAME: ${{ vars.MCP_HOSTNAME }}
         run: |
           url=$(az deployment group create --name azure-mcp --resource-group "$RESOURCE_GROUP" \
-            --template-file infra/app.bicep --parameters entraClientId="$ENTRA_CLIENT_ID" \
+            --template-file infra/app.bicep --parameters entraClientId="$ENTRA_CLIENT_ID" hostname="$MCP_HOSTNAME" \
             --query properties.outputs.mcpUrl.value -o tsv)
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Check that anonymous calls are rejected
         env:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
-          status=$(curl -sS --max-time 120 -o /dev/null -w '%{http_code}' -X POST "$URL" \
+          # A new certificate can take a few minutes to bind.
+          status=$(curl -sS --max-time 120 --retry 20 --retry-delay 15 --retry-all-errors -o /dev/null -w '%{http_code}' -X POST "$URL" \
             -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
           test "$status" = 401

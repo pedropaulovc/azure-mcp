@@ -2,10 +2,13 @@
 param location string = resourceGroup().location
 param entraClientId string
 
+@description('Public hostname. Its CNAME and asuid TXT records must exist before deployment.')
+param hostname string
+
 var name = 'azure-mcp'
 var image = 'mcr.microsoft.com/azure-sdk/azure-mcp:4.0.0-beta.14'
 var loginEndpoint = az.environment().authentication.loginEndpoint
-var mcpUrl = 'https://${name}.${environment.properties.defaultDomain}/mcp'
+var mcpUrl = 'https://${hostname}/mcp'
 
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' existing = {
   name: 'cae-${name}'
@@ -34,6 +37,10 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
         external: true
         targetPort: 8080
         allowInsecure: false
+        // Auto binds the certificate below once it is issued.
+        customDomains: [
+          { name: hostname, bindingType: 'Auto' }
+        ]
       }
     }
     template: {
@@ -60,7 +67,6 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
             { name: 'AZURE_TOKEN_CREDENTIALS', value: 'managedidentitycredential' }
             { name: 'AZURE_MCP_INCLUDE_PRODUCTION_CREDENTIALS', value: 'true' }
             { name: 'AZURE_CLIENT_ID', value: serverIdentity.properties.clientId }
-            { name: 'AZURE_SUBSCRIPTION_ID', value: subscription().subscriptionId }
             { name: 'AZURE_MCP_COLLECT_TELEMETRY_MICROSOFT', value: 'false' }
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
             { name: 'AzureAd__Instance', value: loginEndpoint }
@@ -77,11 +83,23 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
       ]
       scale: {
         minReplicas: 0
-        // MCP sessions may live in memory, so never split them across replicas.
+        // One user needs one replica; this also caps the cost.
         maxReplicas: 1
       }
     }
   }
+}
+
+resource certificate 'Microsoft.App/managedEnvironments/managedCertificates@2025-01-01' = {
+  parent: environment
+  name: 'cert-${name}'
+  location: location
+  properties: {
+    subjectName: hostname
+    domainControlValidation: 'CNAME'
+  }
+  // Issuance requires the hostname to be registered on the app first.
+  dependsOn: [app]
 }
 
 output mcpUrl string = mcpUrl

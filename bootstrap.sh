@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # One-time setup: Azure platform, Entra app, claude.ai approval, and GitHub OIDC deployment. Safe to re-run.
+# Usage: ./bootstrap.sh <hostname>
 set -euo pipefail
 cd "$(dirname "$0")"
 
+hostname=${1:?usage: ./bootstrap.sh <hostname>}
 graph=https://graph.microsoft.com
 claude_url=https://claude.ai/oauth/mcp-oauth-client-metadata
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
@@ -21,7 +23,7 @@ subject="$(gh api "repos/$repo/actions/oidc/customization/sub" --jq .sub_claim_p
 
 outputs=$(az deployment sub create --name azure-mcp-bootstrap --location westus2 \
   --template-file infra/bootstrap.bicep \
-  --parameters allowedUserObjectId="$user_id" githubSubject="$subject" \
+  --parameters allowedUserObjectId="$user_id" githubSubject="$subject" hostname="$hostname" \
   --query properties.outputs -o json)
 output() { jq -r --arg k "$1" '.[$k].value' <<<"$outputs"; }
 
@@ -60,5 +62,12 @@ set_variable AZURE_SUBSCRIPTION_ID "$(az account show --query id -o tsv)"
 set_variable AZURE_CLIENT_ID "$(output deployClientId)"
 set_variable AZURE_RESOURCE_GROUP "$(output resourceGroupName)"
 set_variable ENTRA_CLIENT_ID "$(output entraClientId)"
+set_variable MCP_HOSTNAME "$hostname"
 
-echo "Connector URL, once CI has deployed: $(output mcpUrl)"
+cat <<EOF
+Create these DNS records before deploying, without a CDN proxy in front:
+  CNAME  $hostname        $(output cnameTarget)
+  TXT    asuid.$hostname  $(output domainVerificationId)
+
+Connector URL, once CI has deployed: $(output mcpUrl)
+EOF
