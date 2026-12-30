@@ -6,7 +6,7 @@ Runs Microsoft's [Azure MCP Server](https://github.com/microsoft/mcp/tree/main/s
 - **Network:** only Anthropic's connector addresses can connect, plus DigiCert's so the certificate can renew. Other MCP clients are blocked unless you add their addresses to `infra/app.bicep`.
 - **Azure access:** a managed identity with Contributor on the subscription.
 - **Deployment:** GitHub Actions signs in to Azure through workload identity federation. No secrets are stored in GitHub.
-- **Cost:** scales to zero when idle, so the first call after a break is slower.
+- **Cost:** scales to zero after about 5 idle minutes. Waking takes 20 to 70 seconds, so Claude's first attempt may report that it can't reach the server. Wait a minute and retry, or set `minReplicas: 1` in `infra/app.bicep` to pay about $8 a month instead.
 
 ## Setup
 
