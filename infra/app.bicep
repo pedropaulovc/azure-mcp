@@ -22,7 +22,7 @@ resource serverIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-0
   name: 'id-${name}'
 }
 
-resource app 'Microsoft.App/containerApps@2025-01-01' = {
+resource app 'Microsoft.App/containerApps@2025-07-01' = {
   name: name
   location: location
   identity: {
@@ -90,7 +90,7 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
   }
 }
 
-resource certificate 'Microsoft.App/managedEnvironments/managedCertificates@2025-01-01' = {
+resource certificate 'Microsoft.App/managedEnvironments/managedCertificates@2025-07-01' = {
   parent: environment
   name: 'cert-${name}'
   location: location
