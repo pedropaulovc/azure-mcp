@@ -10,6 +10,27 @@ var image = 'mcr.microsoft.com/azure-sdk/azure-mcp:4.0.0-beta.14'
 var loginEndpoint = az.environment().authentication.loginEndpoint
 var mcpUrl = 'https://${hostname}/mcp'
 
+// Claude connectors: https://platform.claude.com/docs/en/api/ip-addresses
+var claudeRanges = [
+  '160.79.104.0/21'
+  '153.61.216.0/21'
+]
+// Without these validators the certificate cannot renew: https://knowledge.digicert.com/alerts/ip-address-domain-validation
+var digicertRanges = [
+  '52.78.185.62/32'
+  '52.197.215.146/32'
+  '216.168.249.9/32'
+  '216.168.240.4/32'
+  '216.168.247.9/32'
+  '202.65.16.4/32'
+  '54.185.245.130/32'
+  '13.58.90.0/32'
+  '52.17.48.104/32'
+  '18.193.239.14/32'
+  '54.227.165.213/32'
+  '54.241.89.140/32'
+]
+
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' existing = {
   name: 'cae-${name}'
 }
@@ -37,6 +58,13 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
         external: true
         targetPort: 8080
         allowInsecure: false
+        ipSecurityRestrictions: [
+          for range in concat(claudeRanges, digicertRanges): {
+            name: 'allow-${replace(replace(range, '.', '-'), '/', '-')}'
+            action: 'Allow'
+            ipAddressRange: range
+          }
+        ]
         // Auto binds the certificate below once it is issued.
         customDomains: [
           { name: hostname, bindingType: 'Auto' }

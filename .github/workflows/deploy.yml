@@ -50,13 +50,20 @@ jobs:
             --template-file infra/app.bicep --parameters entraClientId="$ENTRA_CLIENT_ID" hostname="$MCP_HOSTNAME" \
             --query properties.outputs.mcpUrl.value -o tsv)
           echo "url=$url" >> "$GITHUB_OUTPUT"
-      - name: Check that anonymous calls are rejected
+      - name: Check that the revision is ready and outsiders are blocked
         env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           URL: ${{ steps.deploy.outputs.url }}
         run: |
+          # Runners are outside the IP allowlist, so ask Azure about the app's health.
+          for _ in {1..20}; do
+            ready=$(az resource show --resource-group "$RESOURCE_GROUP" --name azure-mcp \
+              --resource-type Microsoft.App/containerApps --api-version 2025-07-01 \
+              --query 'properties.latestRevisionName == properties.latestReadyRevisionName' -o tsv)
+            [ "$ready" = true ] && break
+            sleep 15
+          done
+          test "$ready" = true
           # A new certificate can take a few minutes to bind.
-          status=$(curl -sS --max-time 120 --retry 20 --retry-delay 15 --retry-all-errors -o /dev/null -w '%{http_code}' -X POST "$URL" \
-            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
-          test "$status" = 401
-          curl -fsS "${URL%/mcp}/.well-known/oauth-protected-resource/mcp" | jq -e --arg url "$URL" '.resource == $url'
+          status=$(curl -sS --max-time 120 --retry 20 --retry-delay 15 --retry-all-errors -o /dev/null -w '%{http_code}' "$URL")
+          test "$status" = 403

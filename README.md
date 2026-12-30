@@ -3,6 +3,7 @@
 Runs Microsoft's [Azure MCP Server](https://github.com/microsoft/mcp/tree/main/servers/Azure.Mcp.Server) on Azure Container Apps so you can use it from claude.ai. Unofficial.
 
 - **Sign-in:** Entra ID, limited to the user who ran `bootstrap.sh`.
+- **Network:** only Anthropic's connector addresses can connect, plus DigiCert's so the certificate can renew. Other MCP clients are blocked unless you add their addresses to `infra/app.bicep`.
 - **Azure access:** a managed identity with Contributor on the subscription.
 - **Deployment:** GitHub Actions signs in to Azure through workload identity federation. No secrets are stored in GitHub.
 - **Cost:** scales to zero when idle, so the first call after a break is slower.
